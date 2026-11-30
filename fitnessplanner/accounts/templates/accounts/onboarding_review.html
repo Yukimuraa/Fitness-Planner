@@ -142,19 +142,6 @@
       {% endif %}
 
       <p style="margin:0 0 .65rem; font-size:.92rem;">
-        <strong>Food Intolerances:</strong>
-        {% if diet_profile.no_known_intolerances %}
-          <span class="badge badge-info">None / Not sure</span>
-        {% elif member_intolerances %}
-          {% for mi in member_intolerances %}
-            <span class="badge badge-warning">{{ mi.label }}</span>
-          {% endfor %}
-        {% else %}
-          <span class="text-muted">None specified</span>
-        {% endif %}
-      </p>
-
-      <p style="margin:0 0 .65rem; font-size:.92rem;">
         <strong>Dietary Preferences:</strong>
         {% if dietary_prefs %}
           {% for dp in dietary_prefs %}

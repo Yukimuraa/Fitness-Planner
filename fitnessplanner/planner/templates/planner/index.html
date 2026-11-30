@@ -112,16 +112,6 @@
       <div class="metric-value tabular-nums">{{ completed_count }} / {{ total_count }}</div>
       <div class="metric-meta tabular-nums">{{ completion_pct }}% complete &bull; {{ week_minutes }} min</div>
     </div>
-    <div class="metric-card">
-      <div class="metric-label">Membership &amp; Credits</div>
-      {% if active_membership %}
-        <div class="metric-value tabular-nums" style="font-size:1.35rem;">{{ active_membership.package.name }}</div>
-        <div class="metric-meta tabular-nums">{{ active_membership.sessions_remaining }} coaching credit{{ active_membership.sessions_remaining|pluralize }} &bull; {{ active_membership.days_remaining }}d left</div>
-      {% else %}
-        <div class="metric-value" style="font-size:1.35rem;">No Active Plan</div>
-        <div class="metric-meta"><a href="{% url 'planner:membership_list' %}">Browse packages</a></div>
-      {% endif %}
-    </div>
   </div>
 
   <!-- Main Two-Column Dashboard -->
@@ -296,36 +286,24 @@
         </div>
       </div>
 
-      <!-- Membership & Coaching -->
+      <!-- Coaching & Appointments -->
       <div class="card mb-3">
         <div class="card-header" style="display:flex; justify-content:space-between; align-items:center;">
-          <span>Membership &amp; Coaching</span>
-          <a href="{% url 'planner:membership_list' %}" class="btn btn-ghost btn-sm">Packages</a>
+          <span>Coaching &amp; Appointments</span>
+          <a href="{% url 'planner:instructor_list' %}" class="btn btn-ghost btn-sm">Instructors</a>
         </div>
         <div class="card-body">
-          {% if active_membership %}
-            <div style="margin-bottom:.75rem;">
-              {% include "components/status_badge.html" with text=active_membership.package.name variant="success" %}
-              <div class="tabular-nums" style="font-size:.875rem; color:var(--text-secondary); margin-top:.4rem;">
-                {{ active_membership.days_remaining }} days left &bull; <strong>{{ active_membership.sessions_remaining }}</strong> session{{ active_membership.sessions_remaining|pluralize }} left
-              </div>
-            </div>
-          {% else %}
-            <p style="font-size:.875rem; color:var(--text-secondary); margin:0 0 .75rem;">
-              No active membership package. Browse plans whenever you want.
-            </p>
-          {% endif %}
-
           {% if upcoming_bookings %}
-            <div style="border-top:1px solid var(--border); padding-top:.65rem; font-size:.875rem;">
+            <div style="font-size:.875rem; margin-bottom:.75rem;">
               <strong>Next Appointment:</strong>
               <div class="tabular-nums">{{ upcoming_bookings.0.instructor.name }} on {{ upcoming_bookings.0.session_date|date:"M d" }} ({{ upcoming_bookings.0.time_slot }})</div>
             </div>
+          {% else %}
+            <p style="font-size:.875rem; color:var(--text-secondary); margin:0 0 .75rem;">
+              Browse certified instructors and schedule a 1-on-1 coaching session.
+            </p>
           {% endif %}
-          <div style="display:flex; gap:.5rem; margin-top:.85rem;">
-            <a href="{% url 'planner:membership_list' %}" class="btn btn-outline btn-sm" style="flex:1;">Packages</a>
-            <a href="{% url 'planner:instructor_list' %}" class="btn btn-primary btn-sm" style="flex:1;">Book Coach</a>
-          </div>
+          <a href="{% url 'planner:instructor_list' %}" class="btn btn-primary btn-sm" style="width:100%;">Book Coach</a>
         </div>
       </div>
 

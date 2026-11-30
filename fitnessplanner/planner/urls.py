@@ -10,17 +10,12 @@ urlpatterns = [
     path('admin-dashboard/', views.admin_dashboard, name='admin_dashboard'),
     path('admin-dashboard/analytics/', views.admin_analytics, name='admin_analytics'),
     path('admin-dashboard/users/', views.admin_users, name='admin_users'),
-    path('admin-dashboard/memberships/', views.admin_memberships, name='admin_memberships'),
     path('admin-dashboard/instructors/', views.admin_instructors, name='admin_instructors'),
     path('admin-dashboard/instructors/new/', views.admin_instructor_new, name='admin_instructor_new'),
     path('admin-dashboard/instructors/add/', views.admin_instructor_create, name='admin_instructor_create'),
     path('admin-dashboard/instructors/<int:pk>/edit/', views.admin_instructor_edit, name='admin_instructor_edit'),
     path('admin-dashboard/instructors/<int:pk>/toggle/', views.admin_instructor_toggle, name='admin_instructor_toggle'),
     path('admin-dashboard/instructors/<int:pk>/delete/', views.admin_instructor_delete, name='admin_instructor_delete'),
-    path('admin-dashboard/assignments/', views.admin_assignments, name='admin_assignments'),
-    path('admin-dashboard/assignments/add/', views.admin_assign_member, name='admin_assign_member'),
-    path('admin-dashboard/memberships/<int:pk>/approve/', views.admin_membership_approve, name='admin_membership_approve'),
-    path('admin-dashboard/memberships/<int:pk>/reject/', views.admin_membership_reject, name='admin_membership_reject'),
 
     # Instructor Portal Routes (8 navigation items + detail/action endpoints)
     path('instructor/', instructor_views.instructor_dashboard, name='instructor_dashboard'),
@@ -52,10 +47,6 @@ urlpatterns = [
     path('schedule/add/', views.schedule_create, name='schedule_create'),
     path('schedule/<int:pk>/toggle/', views.schedule_toggle, name='schedule_toggle'),
     path('schedule/quick-add/<int:workout_id>/', views.quick_schedule_workout, name='quick_schedule_workout'),
-
-    path('memberships/', views.membership_list, name='membership_list'),
-    path('memberships/subscribe/<int:pk>/', views.membership_subscribe, name='membership_subscribe'),
-    path('memberships/cancel/<int:pk>/', views.membership_cancel, name='membership_cancel'),
 
     path('instructors/', views.instructor_list, name='instructor_list'),
     path('instructors/cancel/<int:pk>/', views.instructor_booking_cancel, name='instructor_booking_cancel'),

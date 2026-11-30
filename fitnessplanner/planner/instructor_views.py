@@ -242,9 +242,6 @@ def instructor_booking_action(request, pk, action):
                     balance_after=mem.sessions_remaining,
                     note=f'Reserved 1 credit upon confirming session with {instructor.name}',
                 )
-        else:
-            messages.error(request, f'{booking.user.username} does not have enough coaching session credits.')
-            return redirect('planner:instructor_appointments')
 
         booking.status = 'confirmed'
         booking.instructor_response_note = note
@@ -256,7 +253,7 @@ def instructor_booking_action(request, pk, action):
             notification_type='booking_confirmed',
             link_url='/instructors/',
         )
-        messages.success(request, f'Confirmed appointment with {booking.user.username} and reserved 1 credit.')
+        messages.success(request, f'Confirmed appointment with {booking.user.username}.')
 
     elif action == 'reject' and booking.status in ('pending', 'confirmed'):
         if booking.credit_reserved and not booking.credit_deducted and booking.membership:
@@ -451,11 +448,49 @@ def instructor_schedule(request):
         status='confirmed',
     ).select_related('user').order_by('session_date', 'time_slot')
 
+    # Compute upcoming available dates for the next 14 days
+    active_slots = [s for s in slots if s.is_active]
+    weekly = {}
+    for s in active_slots:
+        weekly.setdefault(s.day_of_week, [])
+        if s.time_slot_label not in weekly[s.day_of_week]:
+            weekly[s.day_of_week].append(s.time_slot_label)
+
+    full_day_blocks = {u.date for u in unavailable_dates if u.is_full_day}
+    slot_blocks = {}
+    for u in unavailable_dates:
+        if not u.is_full_day and u.blocked_time_slot:
+            slot_blocks.setdefault(u.date, set()).add(u.blocked_time_slot)
+
+    booked_slots = {}
+    for b in InstructorBooking.objects.filter(
+        instructor=instructor,
+        session_date__gte=today,
+        status__in=['pending', 'confirmed'],
+    ).values('session_date', 'time_slot'):
+        booked_slots.setdefault(b['session_date'], set()).add(b['time_slot'])
+
+    all_choice_slots = [c[0] for c in InstructorBooking.TIME_SLOT_CHOICES]
+    upcoming_available_dates = []
+    for offset in range(14):
+        d = today + timedelta(days=offset)
+        if d in full_day_blocks:
+            continue
+        base = weekly.get(d.weekday(), []) if weekly else all_choice_slots
+        excluded = slot_blocks.get(d, set()) | booked_slots.get(d, set())
+        open_slots = [s for s in base if s not in excluded]
+        if open_slots:
+            upcoming_available_dates.append({
+                'date': d,
+                'slots': open_slots,
+            })
+
     return render(request, 'instructor/schedule.html', {
         'instructor': instructor,
         'slots': slots,
         'unavailable_dates': unavailable_dates,
         'confirmed_bookings': confirmed_bookings,
+        'upcoming_available_dates': upcoming_available_dates,
         'day_choices': InstructorAvailability.DAY_CHOICES,
         'default_slots': InstructorAvailability.DEFAULT_SLOTS,
         'today': today,

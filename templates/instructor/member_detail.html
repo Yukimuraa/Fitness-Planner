@@ -19,15 +19,6 @@
         <p><strong>Age / Gender:</strong> <span class="tabular-nums">{{ profile.age|default:"—" }}</span> / {{ profile.get_gender_display_short }}</p>
         <p><strong>Fitness Goal:</strong> {{ profile.get_fitness_goal_display_short }}</p>
         <p><strong>Activity Level:</strong> {{ profile.get_activity_level_display_short }}</p>
-        <p>
-          <strong>Membership:</strong>
-          {% if active_membership %}
-            {% include "components/status_badge.html" with text=active_membership.package.name variant="success" %}
-            <span class="tabular-nums" style="color:var(--text-muted); font-size:.875rem;">({{ active_membership.sessions_remaining }} sessions left)</span>
-          {% else %}
-            {% include "components/status_badge.html" with text="None" variant="neutral" %}
-          {% endif %}
-        </p>
         {% if profile.get_focused_muscles_display %}
           <p style="margin-bottom:0;">
             <strong>Focused Muscle Groups:</strong>

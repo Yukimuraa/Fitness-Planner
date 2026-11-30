@@ -3,7 +3,7 @@
 {% block title %}Profile &amp; Settings — FitLife Instructor{% endblock %}
 
 {% block inst_content %}
-  {% include "components/page_header.html" with title="Profile & Settings" subtitle="Update your personal contact details, specialization, certifications, and password." parent_label="Dashboard" parent_url="/instructor/" action_label="Change Password" action_url="/accounts/force-password-change/" %}
+  {% include "components/page_header.html" with title="Profile & Settings" subtitle="Update your personal contact details, availability, bio, and password." parent_label="Dashboard" parent_url="/instructor/" action_label="Change Password" action_url="/accounts/force-password-change/" %}
 
   <div class="card card-form" style="max-width:740px;">
     <div class="card-header">Instructor Profile</div>
@@ -13,7 +13,6 @@
           <img src="{{ instructor.profile_photo.url }}" alt="{{ instructor.name }}" style="width:76px; height:76px; border-radius:12px; object-fit:cover; border:1px solid var(--border);">
           <div>
             <strong>{{ instructor.name }}</strong>
-            <div style="font-size:.875rem; color:var(--text-muted);">{{ instructor.specialty }}</div>
           </div>
         </div>
       {% endif %}

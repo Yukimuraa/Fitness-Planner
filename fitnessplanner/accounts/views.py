@@ -58,12 +58,14 @@ def select_goal(request):
             return render(request, 'accounts/select_goal.html', {
                 'profile': profile,
                 'error': error,
-                'goals': UserProfile.FITNESS_GOAL_CHOICES[1:]
+                'goals': UserProfile.FITNESS_GOAL_CHOICES[1:],
+                'hide_sidebar': True,
             })
             
     return render(request, 'accounts/select_goal.html', {
         'profile': profile,
-        'goals': UserProfile.FITNESS_GOAL_CHOICES[1:]
+        'goals': UserProfile.FITNESS_GOAL_CHOICES[1:],
+        'hide_sidebar': True,
     })
 
 
@@ -101,6 +103,7 @@ def select_muscle_groups(request):
                 'profile': profile,
                 'muscle_groups': muscle_list,
                 'error': error,
+                'hide_sidebar': True,
             })
             
     # GET: render selection list
@@ -119,6 +122,7 @@ def select_muscle_groups(request):
     return render(request, 'accounts/select_muscle_groups.html', {
         'profile': profile,
         'muscle_groups': muscle_list,
+        'hide_sidebar': True,
     })
 
 
@@ -218,7 +222,6 @@ def allergy_assessment(request):
     diet_profile, _ = MemberDietaryProfile.objects.get_or_create(user=request.user)
 
     all_allergens = list(Allergen.objects.all())
-    all_intolerances = list(FoodIntolerance.objects.all())
     all_diet_prefs = list(DietaryPreferenceOption.objects.all())
 
     edit_mode = request.GET.get('from') == 'profile' or request.POST.get('from') == 'profile'
@@ -233,10 +236,6 @@ def allergy_assessment(request):
         other_allergy_name = request.POST.get('other_allergy_name', '').strip()[:120]
         allergy_severity = request.POST.get('allergy_severity', '').strip()[:255]
 
-        no_intolerances = request.POST.get('no_known_intolerances') == 'on'
-        selected_intolerance_slugs = request.POST.getlist('intolerances')
-        other_intolerance_name = request.POST.get('other_intolerance_name', '').strip()[:120]
-
         selected_diet_slugs = request.POST.getlist('dietary_preferences')
         other_restrictions = request.POST.get('other_restrictions', '').strip()[:1000]
 
@@ -247,10 +246,6 @@ def allergy_assessment(request):
             error = 'Please select your food allergies or check "No known food allergies".'
         elif 'other' in selected_allergen_slugs and not other_allergy_name:
             error = 'Please specify your additional allergy in the "Other allergy" field.'
-        elif no_intolerances and selected_intolerance_slugs:
-            error = 'Please either select "None / Not sure" for intolerances OR choose specific intolerances, not both.'
-        elif 'other' in selected_intolerance_slugs and not other_intolerance_name:
-            error = 'Please specify your additional food intolerance.'
 
         if not error:
             # Save normalized MemberAllergy records
@@ -265,19 +260,6 @@ def allergy_assessment(request):
                             allergen=valid_allergens[slug],
                             custom_name=other_allergy_name if slug == 'other' else '',
                             severity_notes=allergy_severity,
-                        )
-
-            # Save normalized MemberIntolerance records
-            MemberIntolerance.objects.filter(user=request.user).delete()
-            diet_profile.no_known_intolerances = no_intolerances
-            if not no_intolerances:
-                valid_intols = {i.slug: i for i in all_intolerances}
-                for slug in selected_intolerance_slugs:
-                    if slug in valid_intols:
-                        MemberIntolerance.objects.create(
-                            user=request.user,
-                            intolerance=valid_intols[slug],
-                            custom_name=other_intolerance_name if slug == 'other' else '',
                         )
 
             # Save Dietary Preferences & Other Restrictions
@@ -324,26 +306,20 @@ def allergy_assessment(request):
     other_allergy_name = next((ma.custom_name for ma in existing_allergies if ma.allergen.slug == 'other'), '')
     allergy_severity = next((ma.severity_notes for ma in existing_allergies if ma.severity_notes), '')
 
-    existing_intolerances = list(MemberIntolerance.objects.filter(user=request.user).select_related('intolerance'))
-    selected_intolerance_slugs = [mi.intolerance.slug for mi in existing_intolerances]
-    other_intolerance_name = next((mi.custom_name for mi in existing_intolerances if mi.intolerance.slug == 'other'), '')
-
     selected_diet_slugs = list(diet_profile.dietary_preferences.values_list('slug', flat=True))
 
     return render(request, 'accounts/allergy_assessment.html', {
         'profile': profile,
         'diet_profile': diet_profile,
         'all_allergens': all_allergens,
-        'all_intolerances': all_intolerances,
         'all_diet_prefs': all_diet_prefs,
         'selected_allergen_slugs': selected_allergen_slugs,
         'other_allergy_name': other_allergy_name,
         'allergy_severity': allergy_severity,
-        'selected_intolerance_slugs': selected_intolerance_slugs,
-        'other_intolerance_name': other_intolerance_name,
         'selected_diet_slugs': selected_diet_slugs,
         'back_url': back_url,
         'edit_mode': edit_mode,
+        'hide_sidebar': not edit_mode,
         'error': error,
     })
 
@@ -354,7 +330,6 @@ def onboarding_review(request):
     profile, _ = UserProfile.objects.get_or_create(user=request.user)
     diet_profile, _ = MemberDietaryProfile.objects.get_or_create(user=request.user)
     member_allergies = MemberAllergy.objects.filter(user=request.user).select_related('allergen')
-    member_intolerances = MemberIntolerance.objects.filter(user=request.user).select_related('intolerance')
     dietary_prefs = diet_profile.dietary_preferences.all()
 
     if request.method == 'POST':
@@ -367,6 +342,6 @@ def onboarding_review(request):
         'profile': profile,
         'diet_profile': diet_profile,
         'member_allergies': member_allergies,
-        'member_intolerances': member_intolerances,
         'dietary_prefs': dietary_prefs,
+        'hide_sidebar': True,
     })

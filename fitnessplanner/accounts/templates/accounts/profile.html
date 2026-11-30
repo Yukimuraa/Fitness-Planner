@@ -43,18 +43,6 @@
             {{ profile.get_allergies_display_list|join:", "|default:"None listed" }}
           {% endif %}
         </p>
-        <p>
-          <strong>Food Intolerances:</strong>
-          {% if profile.user.dietary_profile.no_known_intolerances %}
-            {% include "components/status_badge.html" with text="None / Not sure" variant="neutral" %}
-          {% elif profile.user.member_intolerances.all %}
-            {% for mi in profile.user.member_intolerances.all %}
-              {% include "components/status_badge.html" with text=mi.label variant="warning" %}
-            {% endfor %}
-          {% else %}
-            None listed
-          {% endif %}
-        </p>
         <p style="margin-bottom:0;">
           <strong>Dietary Preferences:</strong>
           {% if profile.user.dietary_profile.dietary_preferences.all %}

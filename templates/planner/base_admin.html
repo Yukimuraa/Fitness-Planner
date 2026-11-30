@@ -112,17 +112,11 @@
       <a href="{% url 'planner:admin_users' %}" class="app-nav-link {% if request.resolver_match.url_name == 'admin_users' %}active{% endif %}">
         {% include "components/icon.html" with name="users" %} User Directory
       </a>
-      <a href="{% url 'planner:admin_memberships' %}" class="app-nav-link {% if request.resolver_match.url_name == 'admin_memberships' %}active{% endif %}">
-        {% include "components/icon.html" with name="credit-card" %} Membership Requests
-      </a>
       <a href="{% url 'planner:admin_instructor_new' %}" class="app-nav-link {% if request.resolver_match.url_name == 'admin_instructor_new' %}active{% endif %}">
         {% include "components/icon.html" with name="user-plus" %} Add Instructor
       </a>
       <a href="{% url 'planner:admin_instructors' %}" class="app-nav-link {% if request.resolver_match.url_name == 'admin_instructors' or request.resolver_match.url_name == 'admin_instructor_edit' %}active{% endif %}">
         {% include "components/icon.html" with name="dumbbell" %} Manage Instructors
-      </a>
-      <a href="{% url 'planner:admin_assignments' %}" class="app-nav-link {% if request.resolver_match.url_name == 'admin_assignments' %}active{% endif %}">
-        {% include "components/icon.html" with name="link" %} Member Assignments
       </a>
 
       <div class="app-sidebar-label">System</div>

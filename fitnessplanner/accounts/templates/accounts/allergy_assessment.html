@@ -147,7 +147,7 @@
 
     <div class="onboard-header">
       <h1>Allergy &amp; Dietary Assessment</h1>
-      <p>Tell us about any food allergies, intolerances, or dietary preferences so FitLife can safely filter your meal recommendations.</p>
+      <p>Tell us about any food allergies or dietary preferences so FitLife can safely filter your meal recommendations.</p>
     </div>
 
     {% if error %}
@@ -194,36 +194,9 @@
         </div>
       </div>
 
-      <!-- B. Food Intolerances -->
+      <!-- B. Dietary Preferences -->
       <div class="assess-card">
-        <h3>B. Food Intolerances</h3>
-        <p class="sub">Kept separate from allergies — helps us tailor digestion-friendly meal options.</p>
-        <div class="check-grid">
-          {% for i in all_intolerances %}
-            <label class="check-chip">
-              <input type="checkbox" name="intolerances" value="{{ i.slug }}" class="intolerance-cb"
-                {% if i.slug in selected_intolerance_slugs %}checked{% endif %}>
-              <span>{{ i.name }}</span>
-            </label>
-          {% endfor %}
-        </div>
-
-        <label class="none-chip" style="margin-bottom:1rem;">
-          <input type="checkbox" name="no_known_intolerances" id="noKnownIntolerances"
-            {% if diet_profile.no_known_intolerances %}checked{% endif %}>
-          <span>None / Not sure</span>
-        </label>
-
-        <div class="form-group">
-          <label class="form-label" for="id_other_intolerance">Other intolerance (if "Other" selected)</label>
-          <input type="text" id="id_other_intolerance" name="other_intolerance_name" class="form-control"
-            value="{{ other_intolerance_name }}" placeholder="e.g. Fructose, Histamine">
-        </div>
-      </div>
-
-      <!-- C. Dietary Preferences -->
-      <div class="assess-card">
-        <h3>C. Dietary Preferences</h3>
+        <h3>B. Dietary Preferences</h3>
         <p class="sub">Select any eating patterns or dietary preferences you follow.</p>
         <div class="check-grid">
           {% for p in all_diet_prefs %}
@@ -236,9 +209,9 @@
         </div>
       </div>
 
-      <!-- D. Other Dietary Restrictions -->
+      <!-- C. Other Dietary Restrictions -->
       <div class="assess-card">
-        <h3>D. Other Dietary Restrictions</h3>
+        <h3>C. Other Dietary Restrictions</h3>
         <p class="sub">Optional: add any additional dietary notes or healthcare-professional-provided dietary instructions.</p>
         <div class="form-group" style="margin-bottom:0;">
           <textarea name="other_restrictions" rows="3" class="form-control"
@@ -264,15 +237,6 @@
   });
   allergenCbs.forEach(cb => cb.addEventListener('change', () => {
     if (cb.checked) noAllergyCb.checked = false;
-  }));
-
-  const noIntolCb = document.getElementById('noKnownIntolerances');
-  const intolCbs = document.querySelectorAll('.intolerance-cb');
-  noIntolCb.addEventListener('change', () => {
-    if (noIntolCb.checked) intolCbs.forEach(cb => cb.checked = false);
-  });
-  intolCbs.forEach(cb => cb.addEventListener('change', () => {
-    if (cb.checked) noIntolCb.checked = false;
   }));
 </script>
 {% endblock %}

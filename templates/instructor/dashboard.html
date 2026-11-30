@@ -5,6 +5,22 @@
 {% block inst_content %}
   {% include "components/page_header.html" with title="Instructor Dashboard" subtitle=instructor.specialty|add:" • Asia/Manila" action_label="Manage Appointments" action_url="/instructor/appointments/" %}
 
+  {% if unread_count %}
+    <div class="alert alert-info mb-3" style="display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap;">
+      <div>
+        <strong>You have {{ unread_count }} new notification{{ unread_count|pluralize }}:</strong>
+        {% if notifications.0 %}{{ notifications.0.title }} — {{ notifications.0.message }}{% endif %}
+      </div>
+      <div style="display:flex; gap:.5rem; align-items:center;">
+        <a href="{% url 'planner:instructor_appointments' %}" class="btn btn-primary btn-sm">Review Appointments</a>
+        <form method="post" action="{% url 'planner:notifications_mark_read' %}" style="margin:0;">
+          {% csrf_token %}
+          <button class="btn btn-outline btn-sm" type="submit">Mark all read</button>
+        </form>
+      </div>
+    </div>
+  {% endif %}
+
   <!-- Overview Metrics -->
   <div class="metric-grid">
     {% include "components/metric_card.html" with label="Assigned Members" value=assigned_count meta="Active coaching roster" %}
@@ -130,7 +146,7 @@
       </div>
     </div>
 
-    <div class="card">
+    <div class="card" id="notifications">
       <div class="card-header" style="display:flex; justify-content:space-between; align-items:center;">
         <span>Notifications (<span class="tabular-nums">{{ unread_count }}</span> unread)</span>
         {% if unread_count %}
@@ -151,6 +167,12 @@
                 {% endif %}
               </div>
               <div style="font-size:.875rem; color:var(--text-muted); margin-top:.15rem;">{{ n.message }}</div>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-top:.35rem; font-size:.78rem; color:var(--text-muted);">
+                <span>{{ n.created_at|timesince }} ago</span>
+                {% if n.link_url %}
+                  <a href="{{ n.link_url }}" style="font-weight:600;">View &rarr;</a>
+                {% endif %}
+              </div>
             </div>
           {% endfor %}
         {% else %}

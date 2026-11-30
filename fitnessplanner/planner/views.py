@@ -584,9 +584,9 @@ def admin_instructor_create(request):
             inst.user = user
             inst.save()
 
-            # Seed default Mon/Wed/Fri morning/afternoon slots so instructor is immediately bookable
+            # Seed default Mon/Wed/Fri slots so instructor is immediately bookable
             for day in (0, 2, 4):
-                for s_str, e_str, label in InstructorAvailability.DEFAULT_SLOTS[:6]:
+                for s_str, e_str, label in InstructorAvailability.DEFAULT_SLOTS:
                     InstructorAvailability.objects.get_or_create(
                         instructor=inst,
                         day_of_week=day,
@@ -602,6 +602,7 @@ def admin_instructor_create(request):
             return redirect('planner:admin_instructors')
         else:
             messages.error(request, 'Please check the instructor details and try again.')
+            return render(request, 'planner/admin_instructor_add.html', {'instructor_form': form})
     return redirect('planner:admin_instructor_new')
 
 
@@ -824,7 +825,12 @@ def instructor_list(request):
     """Browse instructors, submit Pending coaching booking requests, and manage bookings."""
     today = timezone.localdate()
     _sync_expired_memberships(request.user)
-    instructors = Instructor.objects.filter(status='active').prefetch_related('availability_slots').order_by('-rating', 'name')
+    instructors = (
+        Instructor.objects
+        .filter(status='active')
+        .prefetch_related('availability_slots', 'unavailable_dates')
+        .order_by('-rating', 'name')
+    )
     active_membership = (
         UserMembership.objects
         .filter(user=request.user, status='active', end_date__gte=today)
@@ -846,15 +852,7 @@ def instructor_list(request):
                 messages.error(request, 'Booking date cannot be in the past.')
                 return redirect('planner:instructor_list')
 
-            # 2. Validate membership eligibility & coaching credits
-            if not active_membership or active_membership.sessions_remaining <= 0:
-                messages.error(
-                    request,
-                    'You need an active membership with remaining coaching session credits to book an instructor.'
-                )
-                return redirect('planner:instructor_list')
-
-            # 3. Validate instructor unavailable dates / blocked times
+            # 2. Validate instructor unavailable dates / blocked times
             blocked = InstructorUnavailableDate.objects.filter(instructor=inst, date=s_date)
             if blocked.filter(is_full_day=True).exists() or blocked.filter(blocked_time_slot=t_slot).exists():
                 messages.error(request, f'{inst.name} is unavailable on {s_date} ({t_slot}). Please pick another date or time.')
@@ -917,9 +915,87 @@ def instructor_list(request):
             return redirect('planner:instructor_list')
     else:
         initial = {'session_date': today + timedelta(days=1)}
-        if request.GET.get('instructor_id'):
-            initial['instructor'] = request.GET.get('instructor_id')
+        selected_instructor = None
+        selected_id = request.GET.get('instructor_id')
+        if selected_id:
+            selected_instructor = instructors.filter(pk=selected_id).first()
+            if selected_instructor:
+                initial['instructor'] = selected_instructor.pk
         form = InstructorBookingForm(initial=initial)
+
+    day_short = {0: 'Mon', 1: 'Tue', 2: 'Wed', 3: 'Thu', 4: 'Fri', 5: 'Sat', 6: 'Sun'}
+    all_choice_slots = [c[0] for c in InstructorBooking.TIME_SLOT_CHOICES]
+    upcoming_bookings = InstructorBooking.objects.filter(
+        instructor__in=instructors,
+        session_date__gte=today,
+        status__in=['pending', 'confirmed'],
+    ).values('instructor_id', 'session_date', 'time_slot')
+
+    booked_by_inst = {}
+    for row in upcoming_bookings:
+        d_iso = row['session_date'].isoformat()
+        booked_by_inst.setdefault(row['instructor_id'], {}).setdefault(d_iso, []).append(row['time_slot'])
+
+    schedule_map = {}
+    for inst in instructors:
+        active_slots = sorted(
+            [s for s in inst.availability_slots.all() if s.is_active],
+            key=lambda s: (s.day_of_week, s.start_time),
+        )
+        weekly = {}
+        seen_days = []
+        seen_slots = []
+        for s in active_slots:
+            weekly.setdefault(str(s.day_of_week), [])
+            if s.time_slot_label not in weekly[str(s.day_of_week)]:
+                weekly[str(s.day_of_week)].append(s.time_slot_label)
+            if s.day_of_week not in seen_days:
+                seen_days.append(s.day_of_week)
+            if s.time_slot_label not in seen_slots:
+                seen_slots.append(s.time_slot_label)
+
+        inst.schedule_days = ', '.join(day_short[d] for d in sorted(seen_days)) if seen_days else inst.available_days
+        inst.schedule_slots = seen_slots if seen_slots else all_choice_slots
+
+        blocked_dates = []
+        blocked_slots = {}
+        for blk in inst.unavailable_dates.all():
+            if blk.date >= today:
+                d_iso = blk.date.isoformat()
+                if blk.is_full_day:
+                    blocked_dates.append(d_iso)
+                elif blk.blocked_time_slot:
+                    blocked_slots.setdefault(d_iso, []).append(blk.blocked_time_slot)
+
+        inst_booked = booked_by_inst.get(inst.pk, {})
+        upcoming_dates = []
+        for offset in range(14):
+            d = today + timedelta(days=offset)
+            d_iso = d.isoformat()
+            if d_iso in blocked_dates:
+                continue
+            base_slots = weekly.get(str(d.weekday()), []) if weekly else all_choice_slots
+            b_slots = blocked_slots.get(d_iso, [])
+            bk_slots = inst_booked.get(d_iso, [])
+            open_slots = [s for s in base_slots if s not in b_slots and s not in bk_slots]
+            if open_slots:
+                upcoming_dates.append({
+                    'iso': d_iso,
+                    'label': d.strftime('%b %d, %Y (%a)'),
+                    'short': d.strftime('%b %d (%a)'),
+                })
+        inst.upcoming_dates = upcoming_dates[:6]
+
+        schedule_map[str(inst.pk)] = {
+            'name': inst.name,
+            'days_label': inst.schedule_days,
+            'has_schedule': bool(weekly),
+            'weekly': weekly,
+            'blocked_dates': blocked_dates,
+            'blocked_slots': blocked_slots,
+            'booked_slots': inst_booked,
+            'upcoming_dates': upcoming_dates,
+        }
 
     bookings = (
         InstructorBooking.objects
@@ -929,6 +1005,9 @@ def instructor_list(request):
     )
     return render(request, 'planner/instructors.html', {
         'instructors': instructors,
+        'selected_instructor': selected_instructor if request.method != 'POST' else None,
+        'schedule_map': schedule_map,
+        'all_choice_slots': all_choice_slots,
         'form': form,
         'bookings': bookings,
         'active_membership': active_membership,

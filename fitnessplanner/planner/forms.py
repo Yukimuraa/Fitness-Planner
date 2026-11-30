@@ -97,12 +97,10 @@ class InstructorBookingForm(forms.ModelForm):
 
     class Meta:
         model = InstructorBooking
-        fields = ('instructor', 'session_date', 'time_slot', 'focus_area', 'notes')
+        fields = ('instructor', 'session_date', 'time_slot')
         widgets = {
             'instructor': forms.Select(attrs=FORM_CONTROL),
             'session_date': forms.DateInput(attrs={**FORM_CONTROL, 'type': 'date', 'min': date.today().isoformat()}),
-            'focus_area': forms.TextInput(attrs={**FORM_CONTROL, 'placeholder': 'e.g. Muscle imbalance fix, Form check, Fat loss'}),
-            'notes': forms.Textarea(attrs={**FORM_CONTROL, 'rows': 2, 'placeholder': 'Any injuries, goals, or preferences for your coach...'}),
         }
 
     def __init__(self, *args, **kwargs):
@@ -131,28 +129,35 @@ class InstructorForm(forms.ModelForm):
             'email',
             'contact_number',
             'profile_photo',
-            'specialty',
             'experience_years',
-            'certification',
             'hourly_rate',
-            'available_days',
             'avatar_emoji',
             'status',
-            'bio',
         )
         widgets = {
-            'name': forms.TextInput(attrs={**FORM_CONTROL, 'placeholder': 'Full Name'}),
+            'name': forms.TextInput(attrs={
+                **FORM_CONTROL,
+                'placeholder': 'Alex',
+                'pattern': r'^[^0-9]+$',
+                'title': 'Full Name cannot contain numbers.',
+                'oninput': "this.value=this.value.replace(/[0-9]/g,'')",
+            }),
             'email': forms.EmailInput(attrs={**FORM_CONTROL, 'placeholder': 'instructor@fitlife.com'}),
-            'contact_number': forms.TextInput(attrs={**FORM_CONTROL, 'placeholder': '+63 9XX XXX XXXX'}),
+            'contact_number': forms.TextInput(attrs={
+                **FORM_CONTROL,
+                'placeholder': '09123456789',
+                'maxlength': '11',
+                'minlength': '11',
+                'inputmode': 'numeric',
+                'pattern': r'\d{11}',
+                'title': 'Contact number must be exactly 11 digits.',
+                'oninput': "this.value=this.value.replace(/[^0-9]/g,'').slice(0,11)",
+            }),
             'profile_photo': forms.ClearableFileInput(attrs=FORM_CONTROL),
-            'specialty': forms.TextInput(attrs={**FORM_CONTROL, 'placeholder': 'Weight Loss, Strength Training, etc.'}),
             'experience_years': forms.NumberInput(attrs={**FORM_CONTROL, 'min': 0}),
-            'certification': forms.TextInput(attrs={**FORM_CONTROL, 'placeholder': 'e.g. NASM-CPT, CSCS'}),
             'hourly_rate': forms.NumberInput(attrs={**FORM_CONTROL, 'step': '0.01', 'min': 0}),
-            'available_days': forms.TextInput(attrs={**FORM_CONTROL, 'placeholder': 'e.g. Mon, Wed, Fri'}),
             'avatar_emoji': forms.TextInput(attrs={**FORM_CONTROL, 'placeholder': '🏋️'}),
             'status': forms.Select(attrs=FORM_CONTROL),
-            'bio': forms.Textarea(attrs={**FORM_CONTROL, 'rows': 2, 'placeholder': 'Instructor biography...'}),
         }
 
     def __init__(self, *args, **kwargs):
@@ -160,6 +165,18 @@ class InstructorForm(forms.ModelForm):
         for opt_field in ('hourly_rate', 'avatar_emoji', 'available_days', 'status', 'experience_years'):
             if opt_field in self.fields:
                 self.fields[opt_field].required = False
+
+    def clean_name(self):
+        name = (self.cleaned_data.get('name') or '').strip()
+        if any(ch.isdigit() for ch in name):
+            raise forms.ValidationError('Full Name cannot contain numbers.')
+        return name
+
+    def clean_contact_number(self):
+        contact = (self.cleaned_data.get('contact_number') or '').strip()
+        if contact and (not contact.isdigit() or len(contact) != 11):
+            raise forms.ValidationError('Contact number must be exactly 11 digits (numbers only).')
+        return contact
 
     def clean_status(self):
         return self.cleaned_data.get('status') or 'active'
@@ -187,8 +204,6 @@ class InstructorProfileForm(forms.ModelForm):
             'email',
             'contact_number',
             'profile_photo',
-            'specialty',
-            'certification',
             'experience_years',
             'available_days',
             'bio',
@@ -198,8 +213,6 @@ class InstructorProfileForm(forms.ModelForm):
             'email': forms.EmailInput(attrs=FORM_CONTROL),
             'contact_number': forms.TextInput(attrs=FORM_CONTROL),
             'profile_photo': forms.ClearableFileInput(attrs=FORM_CONTROL),
-            'specialty': forms.TextInput(attrs=FORM_CONTROL),
-            'certification': forms.TextInput(attrs=FORM_CONTROL),
             'experience_years': forms.NumberInput(attrs={**FORM_CONTROL, 'min': 0}),
             'available_days': forms.TextInput(attrs=FORM_CONTROL),
             'bio': forms.Textarea(attrs={**FORM_CONTROL, 'rows': 3}),

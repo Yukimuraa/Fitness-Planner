@@ -51,72 +51,7 @@ class FitnessSystemTests(TestCase):
         MemberDietaryProfile.objects.create(user=self.user, assessment_completed=True)
         self.client.login(username='testuser', password='Password123!')
 
-    def test_membership_subscribe_and_cancel(self):
-        # Verify PHP prices
-        starter = MembershipPackage.objects.get(slug='starter-basic')
-        pro = MembershipPackage.objects.get(slug='pro-fitness')
-        elite = MembershipPackage.objects.get(slug='elite-transformation')
-        bundle = MembershipPackage.objects.get(slug='90-day-bundle-package')
-        self.assertEqual(float(starter.price), 0.0)
-        self.assertEqual(float(pro.price), 499.0)
-        self.assertEqual(float(elite.price), 999.0)
-        self.assertEqual(float(bundle.price), 2499.0)
-
-        resp = self.client.get(reverse('planner:membership_list'))
-        self.assertEqual(resp.status_code, 200)
-        self.assertContains(resp, '₱499')
-        self.assertContains(resp, '₱2,499')
-        self.assertNotContains(resp, '$499')
-
-        # 1. Starter Basic activates immediately
-        self.client.post(reverse('planner:membership_subscribe', args=[starter.pk]))
-        active_starter = UserMembership.objects.filter(user=self.user, status='active').first()
-        self.assertIsNotNone(active_starter)
-        self.assertEqual(active_starter.payment_status, 'not_required')
-
-        # 2. Paid membership creates a pending request without overwriting existing active Starter Basic
-        self.client.post(reverse('planner:membership_subscribe', args=[pro.pk]), {
-            'payment_reference': 'GCASH-123456',
-        })
-        pending = UserMembership.objects.filter(user=self.user, status='pending', package=pro).first()
-        self.assertIsNotNone(pending)
-        self.assertEqual(pending.payment_status, 'pending')
-        self.assertEqual(float(pending.amount_php), 499.0)
-        self.assertEqual(pending.sessions_remaining, 0)  # Locked until approved
-        active_starter.refresh_from_db()
-        self.assertEqual(active_starter.status, 'active')  # Existing active preserved
-
-        # Duplicate click does not create a second pending request
-        self.client.post(reverse('planner:membership_subscribe', args=[pro.pk]))
-        self.assertEqual(UserMembership.objects.filter(user=self.user, status='pending', package=pro).count(), 1)
-
-        # 3. Admin approves the pending request -> unlocks sessions and cancels old active
-        self.user.is_staff = True
-        self.user.save()
-        self.client.post(reverse('planner:admin_membership_approve', args=[pending.pk]))
-        pending.refresh_from_db()
-        active_starter.refresh_from_db()
-        self.assertEqual(pending.status, 'active')
-        self.assertEqual(pending.payment_status, 'approved')
-        self.assertEqual(pending.sessions_remaining, pro.included_instructor_sessions)
-        self.assertEqual(active_starter.status, 'cancelled')
-
-        # 4. Admin rejects a pending Elite request
-        self.client.post(reverse('planner:membership_subscribe', args=[elite.pk]))
-        elite_req = UserMembership.objects.get(user=self.user, status='pending', package=elite)
-        self.client.post(reverse('planner:admin_membership_reject', args=[elite_req.pk]))
-        elite_req.refresh_from_db()
-        self.assertEqual(elite_req.status, 'rejected')
-        self.assertEqual(elite_req.payment_status, 'rejected')
-
-        # 5. Membership expiration check
-        pending.end_date = date.today() - timedelta(days=1)
-        pending.save()
-        self.client.get(reverse('planner:membership_list'))
-        pending.refresh_from_db()
-        self.assertEqual(pending.status, 'expired')
-
-    def test_instructor_booking_uses_and_refunds_package_session(self):
+    def test_instructor_booking_and_cancel_without_membership(self):
         pkg = MembershipPackage.objects.get(slug='pro-fitness')
         membership = UserMembership.objects.create(
             user=self.user,
@@ -132,7 +67,7 @@ class FitnessSystemTests(TestCase):
         resp = self.client.post(reverse('planner:instructor_list'), {
             'instructor': inst.pk,
             'session_date': booking_date.isoformat(),
-            'time_slot': '09:00 AM - 10:00 AM',
+            'time_slot': '08:00 AM - 11:00 AM',
             'focus_area': 'Imbalance fix',
             'notes': 'Focus on posture',
         })
@@ -148,7 +83,7 @@ class FitnessSystemTests(TestCase):
         self.client.post(reverse('planner:instructor_list'), {
             'instructor': inst.pk,
             'session_date': booking_date.isoformat(),
-            'time_slot': '09:00 AM - 10:00 AM',
+            'time_slot': '08:00 AM - 11:00 AM',
         })
         self.assertEqual(InstructorBooking.objects.filter(user=self.user).count(), 1)
 
@@ -196,7 +131,7 @@ class FitnessSystemTests(TestCase):
         resp = self.client.get(reverse('planner:index'))
         self.assertEqual(resp.status_code, 200)
         self.assertContains(resp, 'Smart Fitness')
-        self.assertContains(resp, 'Membership')
+        self.assertContains(resp, 'Coaching &amp; Appointments')
 
     def test_admin_can_add_toggle_and_delete_instructor(self):
         # Non-staff user should be redirected away from admin instructor create
@@ -221,10 +156,8 @@ class FitnessSystemTests(TestCase):
         for page_name in (
             'planner:admin_analytics',
             'planner:admin_users',
-            'planner:admin_memberships',
             'planner:admin_instructor_new',
             'planner:admin_instructors',
-            'planner:admin_assignments',
         ):
             self.assertEqual(self.client.get(reverse(page_name)).status_code, 200)
 
@@ -291,6 +224,16 @@ class FitnessSystemTests(TestCase):
         dash_redirect = self.client.get(reverse('planner:index'))
         self.assertRedirects(dash_redirect, reverse('accounts:allergy_assessment'))
 
+        # Onboarding pages hide the member sidebar
+        goal_resp = self.client.get(reverse('accounts:select_goal'))
+        self.assertEqual(goal_resp.status_code, 200)
+        self.assertNotContains(goal_resp, 'id="memberSidebar"')
+
+        allergy_get = self.client.get(reverse('accounts:allergy_assessment'))
+        self.assertEqual(allergy_get.status_code, 200)
+        self.assertNotContains(allergy_get, 'id="memberSidebar"')
+        self.assertNotContains(allergy_get, 'Food Intolerances')
+
         # Conflicting selection fails validation
         bad_post = self.client.post(reverse('accounts:allergy_assessment'), {
             'no_known_allergies': 'on',
@@ -303,13 +246,11 @@ class FitnessSystemTests(TestCase):
         ok_post = self.client.post(reverse('accounts:allergy_assessment'), {
             'allergens': ['peanuts', 'sesame'],
             'allergy_severity': 'Severe hives',
-            'intolerances': ['lactose'],
             'dietary_preferences': ['vegetarian'],
             'other_restrictions': 'Low sodium per dietitian',
         })
         self.assertRedirects(ok_post, reverse('accounts:onboarding_review'))
         self.assertTrue(MemberAllergy.objects.filter(user=new_user, allergen__slug='peanuts').exists())
-        self.assertTrue(MemberIntolerance.objects.filter(user=new_user, intolerance__slug='lactose').exists())
 
         # Step 5 review completes onboarding
         complete_post = self.client.post(reverse('accounts:onboarding_review'))
@@ -371,11 +312,13 @@ class FitnessSystemTests(TestCase):
             payment_status='approved',
             sessions_remaining=2,
         )
-        self.client.post(reverse('planner:admin_assign_member'), {
-            'member_id': member.id,
-            'instructor_id': inst.id,
-            'notes': 'Strength focus',
-        })
+        InstructorAssignment.objects.create(
+            member=member,
+            instructor=inst,
+            assigned_by=self.user,
+            notes='Strength focus',
+            is_active=True,
+        )
         self.assertTrue(InstructorAssignment.objects.filter(instructor=inst, member=member, is_active=True).exists())
 
         # 3. Member submits a Pending booking request on an open Monday slot
@@ -390,7 +333,7 @@ class FitnessSystemTests(TestCase):
         self.client.post(reverse('planner:instructor_list'), {
             'instructor': inst.pk,
             'session_date': next_monday.isoformat(),
-            'time_slot': '09:00 AM - 10:00 AM',
+            'time_slot': '08:00 AM - 11:00 AM',
             'focus_area': 'Squat form',
         })
         booking = InstructorBooking.objects.get(user=member, instructor=inst)
@@ -483,7 +426,6 @@ class FitnessSystemTests(TestCase):
             'planner:schedule_list',
             'planner:smart_suggestions',
             'planner:instructor_list',
-            'planner:membership_list',
             'accounts:profile',
             'accounts:progress',
         ):

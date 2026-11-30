@@ -16,34 +16,30 @@
     gap: 1.15rem;
     margin-bottom: 1.5rem;
   }
-  @media (max-width: 980px) { .inst-layout { grid-template-columns: 1fr; } }
+  .inst-card-selected {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.16);
+  }
+  #book-form {
+    position: sticky;
+    top: 1.5rem;
+    scroll-margin-top: 1.5rem;
+  }
+  @media (max-width: 980px) {
+    .inst-layout { grid-template-columns: 1fr; }
+    #book-form { position: static; }
+  }
 </style>
 {% endblock %}
 
 {% block content %}
-  {% include "components/page_header.html" with title="Certified Instructors" subtitle="Browse available coaches, check schedules, and request 1-on-1 coaching sessions." action_label="Membership Plans" action_url="/memberships/" %}
-
-  <div class="card mb-3">
-    <div class="card-body" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:.75rem;">
-      {% if active_membership %}
-        <div>
-          {% include "components/status_badge.html" with text=active_membership.package.name variant="success" %}
-          <span class="tabular-nums" style="margin-left:.5rem; font-size:.9rem;">
-            <strong>{{ active_membership.sessions_remaining }}</strong> coaching session credit{{ active_membership.sessions_remaining|pluralize }} remaining
-          </span>
-        </div>
-      {% else %}
-        <span style="font-size:.9rem; color:var(--text-secondary);">You need an active membership with coaching credits to submit a booking request.</span>
-      {% endif %}
-      <a href="{% url 'planner:membership_list' %}" class="btn btn-outline btn-sm">View Packages</a>
-    </div>
-  </div>
+  {% include "components/page_header.html" with title="Certified Instructors" subtitle="Browse available coaches, check schedules, and request 1-on-1 coaching sessions." %}
 
   <div class="inst-layout">
     <div>
       <div class="inst-grid">
         {% for inst in instructors %}
-          <div class="card">
+          <div class="card {% if selected_instructor and selected_instructor.pk == inst.pk %}inst-card-selected{% endif %}">
             <div class="card-body" style="display:flex; flex-direction:column; height:100%;">
               <div style="display:flex; align-items:center; gap:.85rem; margin-bottom:.75rem;">
                 {% if inst.profile_photo %}
@@ -53,19 +49,24 @@
                 {% endif %}
                 <div>
                   <h3 style="margin:0; font-size:1.05rem;">{{ inst.name }}</h3>
-                  <div style="color:var(--primary); font-weight:600; font-size:.875rem;">{{ inst.specialty }}</div>
                 </div>
               </div>
-              <p style="font-size:.875rem; color:var(--text-secondary); margin:0 0 .75rem; flex:1;">{{ inst.bio }}</p>
-              <div style="display:flex; flex-wrap:wrap; gap:.4rem; margin-bottom:.75rem;">
-                {% include "components/status_badge.html" with text=inst.experience_years|stringformat:"s"|add:" yrs exp" variant="neutral" %}
-                {% include "components/status_badge.html" with text=inst.available_days variant="info" %}
+              <div style="margin-bottom:.75rem; flex:1;">
+                <div style="font-size:.8125rem; font-weight:600; color:var(--text-muted); margin-bottom:.35rem;">Available Dates</div>
+                <div style="display:flex; flex-wrap:wrap; gap:.35rem; margin-bottom:.65rem;">
+                  {% for d in inst.upcoming_dates %}
+                    {% include "components/status_badge.html" with text=d.short variant="info" %}
+                  {% empty %}
+                    {% include "components/status_badge.html" with text=inst.schedule_days variant="info" %}
+                  {% endfor %}
+                </div>
+                <div style="font-size:.8125rem; font-weight:600; color:var(--text-muted); margin-bottom:.35rem;">Available Time Slots</div>
+                <div style="display:flex; flex-wrap:wrap; gap:.35rem;">
+                  {% for slot in inst.schedule_slots %}
+                    {% include "components/status_badge.html" with text=slot variant="neutral" %}
+                  {% endfor %}
+                </div>
               </div>
-              {% if inst.certification %}
-                <p style="font-size:.8125rem; color:var(--text-muted); margin:0 0 .85rem;">
-                  <strong>Certifications:</strong> {{ inst.certification }}
-                </p>
-              {% endif %}
               <a href="?instructor_id={{ inst.pk }}#book-form" class="btn btn-outline btn-sm" style="width:100%;">
                 Select {{ inst.name }}
               </a>
@@ -85,7 +86,6 @@
                 <tr>
                   <th>Instructor</th>
                   <th>Date &amp; Time</th>
-                  <th>Focus</th>
                   <th>Status</th>
                   <th>Action</th>
                 </tr>
@@ -95,7 +95,6 @@
                   <tr>
                     <td><strong>{{ b.instructor.name }}</strong></td>
                     <td class="tabular-nums" style="white-space:nowrap;">{{ b.session_date|date:"M d, Y" }} &bull; {{ b.time_slot }}</td>
-                    <td>{{ b.focus_area|default:"General Coaching" }}</td>
                     <td>
                       {% if b.status == 'confirmed' or b.status == 'completed' %}
                         {% include "components/status_badge.html" with text=b.get_status_display variant="success" %}
@@ -136,15 +135,11 @@
     <div class="card card-form" id="book-form">
       <div class="card-header">Request a Coaching Session</div>
       <div class="card-body">
-        {% if active_membership and active_membership.sessions_remaining > 0 %}
-          <div class="alert alert-success" style="font-size:.875rem; margin-bottom:1rem;">
-            <span class="tabular-nums"><strong>{{ active_membership.sessions_remaining }}</strong></span> coaching credit{{ active_membership.sessions_remaining|pluralize }} available. Credits are reserved only when the instructor accepts.
-          </div>
-        {% else %}
-          <div class="alert alert-warning" style="font-size:.875rem; margin-bottom:1rem;">
-            An active paid membership with coaching credits is required to submit a booking request.
-          </div>
-        {% endif %}
+        <div id="selectedInstBanner" class="alert alert-info" style="margin-bottom:1rem; font-size:.875rem; {% if not selected_instructor %}display:none;{% endif %}">
+          {% if selected_instructor %}
+            Booking with <strong>{{ selected_instructor.name }}</strong> &bull; Available: {{ selected_instructor.schedule_days }}
+          {% endif %}
+        </div>
         <form method="post">
           {% csrf_token %}
           {% for field in form %}
@@ -152,11 +147,133 @@
               <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
               {{ field }}
               {% if field.errors %}<div class="errorlist">{{ field.errors|striptags }}</div>{% endif %}
+              {% if field.name == 'session_date' %}
+                <div id="availableDatesWrap" style="margin-top:.55rem; display:none;">
+                  <div style="font-size:.78rem; font-weight:600; color:var(--text-muted); margin-bottom:.35rem;">Available Dates (click to select):</div>
+                  <div id="availableDatesContainer" style="display:flex; flex-wrap:wrap; gap:.35rem;"></div>
+                </div>
+              {% endif %}
             </div>
           {% endfor %}
-          <button type="submit" class="btn btn-primary" style="width:100%;">Submit Booking Request</button>
+          <div id="slotAvailabilityHint" style="font-size:.8125rem; color:var(--text-muted); margin-bottom:.75rem; display:none;"></div>
+          <button type="submit" id="bookSubmitBtn" class="btn btn-primary" style="width:100%;">Submit Booking Request</button>
         </form>
       </div>
     </div>
   </div>
+
+  {{ schedule_map|json_script:"inst-schedule-data" }}
+  {{ all_choice_slots|json_script:"all-choice-slots" }}
+  <script>
+    (function () {
+      const scheduleEl = document.getElementById('inst-schedule-data');
+      const allSlotsEl = document.getElementById('all-choice-slots');
+      if (!scheduleEl || !allSlotsEl) return;
+      const scheduleMap = JSON.parse(scheduleEl.textContent);
+      const allSlots = JSON.parse(allSlotsEl.textContent);
+
+      const instSel = document.getElementById('id_instructor');
+      const dateInput = document.getElementById('id_session_date');
+      const slotSel = document.getElementById('id_time_slot');
+      const banner = document.getElementById('selectedInstBanner');
+      const datesWrap = document.getElementById('availableDatesWrap');
+      const datesContainer = document.getElementById('availableDatesContainer');
+      const hint = document.getElementById('slotAvailabilityHint');
+      const submitBtn = document.getElementById('bookSubmitBtn');
+      if (!instSel || !dateInput || !slotSel) return;
+
+      function renderAvailableDates(info) {
+        if (!datesWrap || !datesContainer) return;
+        datesContainer.innerHTML = '';
+        if (!info || !info.upcoming_dates || info.upcoming_dates.length === 0) {
+          datesWrap.style.display = 'none';
+          return;
+        }
+        datesWrap.style.display = 'block';
+        info.upcoming_dates.slice(0, 8).forEach(d => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          const isSelected = dateInput.value === d.iso;
+          btn.className = isSelected ? 'btn btn-primary btn-sm' : 'btn btn-outline btn-sm';
+          btn.style.fontSize = '.75rem';
+          btn.style.padding = '.2rem .5rem';
+          btn.textContent = d.short;
+          btn.addEventListener('click', () => {
+            dateInput.value = d.iso;
+            refreshAvailableSlots();
+          });
+          datesContainer.appendChild(btn);
+        });
+      }
+
+      function getPythonWeekday(isoDate) {
+        const parts = isoDate.split('-').map(Number);
+        if (parts.length !== 3) return null;
+        const d = new Date(parts[0], parts[1] - 1, parts[2]);
+        const jsDay = d.getDay(); // 0=Sun..6=Sat
+        return (jsDay + 6) % 7;   // 0=Mon..6=Sun
+      }
+
+      function refreshAvailableSlots() {
+        const instId = instSel.value;
+        const isoDate = dateInput.value;
+        const info = scheduleMap[instId];
+
+        if (info && banner) {
+          banner.style.display = 'block';
+          banner.innerHTML = 'Booking with <strong>' + info.name + '</strong> &bull; Available: ' + info.days_label;
+        } else if (banner) {
+          banner.style.display = 'none';
+        }
+
+        renderAvailableDates(info);
+
+        if (!info || !isoDate) {
+          return;
+        }
+
+        let openSlots = [];
+        if (info.blocked_dates.includes(isoDate)) {
+          openSlots = [];
+        } else {
+          const pyDay = getPythonWeekday(isoDate);
+          const dayKey = pyDay !== null ? String(pyDay) : '';
+          const baseSlots = info.has_schedule ? (info.weekly[dayKey] || []) : allSlots;
+          const blocked = info.blocked_slots[isoDate] || [];
+          const booked = info.booked_slots[isoDate] || [];
+          openSlots = baseSlots.filter(s => !blocked.includes(s) && !booked.includes(s));
+        }
+
+        const prevVal = slotSel.value;
+        slotSel.innerHTML = '';
+        if (openSlots.length === 0) {
+          const opt = document.createElement('option');
+          opt.value = '';
+          opt.textContent = 'No available slots on this date';
+          opt.disabled = true;
+          opt.selected = true;
+          slotSel.appendChild(opt);
+          if (submitBtn) submitBtn.disabled = true;
+          if (hint) {
+            hint.style.display = 'block';
+            hint.textContent = info.name + ' is available on: ' + info.days_label + '. Please pick an open date.';
+          }
+        } else {
+          openSlots.forEach(slot => {
+            const opt = document.createElement('option');
+            opt.value = slot;
+            opt.textContent = slot;
+            if (slot === prevVal) opt.selected = true;
+            slotSel.appendChild(opt);
+          });
+          if (submitBtn) submitBtn.disabled = false;
+          if (hint) hint.style.display = 'none';
+        }
+      }
+
+      instSel.addEventListener('change', refreshAvailableSlots);
+      dateInput.addEventListener('change', refreshAvailableSlots);
+      refreshAvailableSlots();
+    })();
+  </script>
 {% endblock %}

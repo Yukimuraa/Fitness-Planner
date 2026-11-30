@@ -14,7 +14,7 @@
     <a class="skip-link" href="#main-content">Skip to content</a>
 
     {% block body %}
-    {% if user.is_authenticated %}
+    {% if user.is_authenticated and not hide_sidebar %}
       <div class="app-shell">
         <div class="app-overlay" id="memberOverlay" onclick="toggleMemberSidebar()"></div>
 
@@ -50,12 +50,9 @@
               {% include "components/icon.html" with name="trending-up" %} Fitness Progress
             </a>
 
-            <div class="app-sidebar-label">Coaching &amp; Plans</div>
+            <div class="app-sidebar-label">Coaching &amp; Account</div>
             <a href="{% url 'planner:instructor_list' %}" class="app-nav-link {% if 'instructor' in request.resolver_match.url_name %}active{% endif %}">
               {% include "components/icon.html" with name="users" %} Appointments
-            </a>
-            <a href="{% url 'planner:membership_list' %}" class="app-nav-link {% if 'membership' in request.resolver_match.url_name %}active{% endif %}">
-              {% include "components/icon.html" with name="credit-card" %} Membership
             </a>
             <a href="{% url 'accounts:profile' %}" class="app-nav-link {% if 'profile' in request.resolver_match.url_name %}active{% endif %}">
               {% include "components/icon.html" with name="user" %} Profile
@@ -96,7 +93,7 @@
               <a href="{% url 'accounts:profile' %}" class="btn btn-ghost btn-sm">{{ user.username }}</a>
             </div>
           </header>
-    {% else %}
+    {% elif not user.is_authenticated %}
       {% block navbar %}
       <nav class="fl-navbar" aria-label="Public navigation">
         <div class="container">
@@ -113,9 +110,9 @@
       {% endblock %}
     {% endif %}
 
-          <main id="main-content" class="{% if user.is_authenticated %}app-content{% endif %}">
+          <main id="main-content" class="{% if user.is_authenticated and not hide_sidebar %}app-content{% endif %}">
             {% if messages %}
-              <div class="{% if not user.is_authenticated %}container mt-3{% else %}mb-3{% endif %}">
+              <div class="{% if not user.is_authenticated or hide_sidebar %}container mt-3{% else %}mb-3{% endif %}">
                 {% for message in messages %}
                   <div class="alert alert-{{ message.tags|default:'info' }}">{{ message }}</div>
                 {% endfor %}
@@ -132,7 +129,7 @@
           </footer>
           {% endblock %}
 
-    {% if user.is_authenticated %}
+    {% if user.is_authenticated and not hide_sidebar %}
         </div>
       </div>
 

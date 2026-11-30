@@ -18,7 +18,6 @@
               <th>Member</th>
               <th>Fitness Goal</th>
               <th>BMI</th>
-              <th>Membership</th>
               <th>Assigned Date</th>
               <th>Action</th>
             </tr>
@@ -39,14 +38,6 @@
                 </td>
                 <td>{{ row.profile.get_fitness_goal_display_short }}</td>
                 <td class="tabular-nums"><strong>{{ row.profile.bmi|default:"—" }}</strong> <span style="color:var(--text-muted);">({{ row.profile.bmi_category }})</span></td>
-                <td>
-                  {% if row.active_membership %}
-                    {% include "components/status_badge.html" with text=row.active_membership.package.name variant="success" %}
-                    <span class="tabular-nums" style="font-size:.8125rem; color:var(--text-muted); margin-left:.3rem;">{{ row.active_membership.sessions_remaining }} credits</span>
-                  {% else %}
-                    {% include "components/status_badge.html" with text="No Active Plan" variant="neutral" %}
-                  {% endif %}
-                </td>
                 <td class="tabular-nums">{{ row.assignment.assigned_at|date:"M d, Y" }}</td>
                 <td>
                   <a href="{% url 'planner:instructor_member_detail' row.member.id %}" class="btn btn-primary btn-sm">Open Profile</a>

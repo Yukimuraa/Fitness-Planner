@@ -12,7 +12,7 @@
         <form method="post">
           {% csrf_token %}
           <input type="hidden" name="op" value="seed_defaults">
-          <p style="font-size:.875rem; color:var(--text-muted); margin-top:0;">Select weekdays to populate with Morning (7–10 AM), Afternoon (12–4 PM), and Evening (5–8 PM) slots:</p>
+          <p style="font-size:.875rem; color:var(--text-muted); margin-top:0;">Select weekdays to populate with 8–11 AM, 11 AM–1 PM, 1–3 PM, 3–5 PM, and 5–8 PM slots:</p>
           <div style="display:flex; flex-wrap:wrap; gap:.5rem; margin-bottom:1rem;">
             {% for code, label in day_choices %}
               <label style="display:inline-flex; align-items:center; gap:.35rem; padding:.4rem .7rem; border:1px solid var(--border); border-radius:var(--radius-sm); font-size:.875rem; cursor:pointer;">
@@ -71,7 +71,7 @@
           </div>
           <div class="form-group">
             <label class="form-label" for="id_blocked_slot">Or Specific Time Slot</label>
-            <input id="id_blocked_slot" type="text" name="blocked_time_slot" class="form-control" placeholder="e.g. 09:00 AM - 10:00 AM">
+            <input id="id_blocked_slot" type="text" name="blocked_time_slot" class="form-control" placeholder="e.g. 08:00 AM - 11:00 AM">
           </div>
           <div class="form-group">
             <label class="form-label" for="id_block_reason">Reason (optional)</label>
@@ -141,6 +141,28 @@
           <p class="text-muted" style="margin:0; font-size:.9rem;">No upcoming confirmed sessions.</p>
         {% endfor %}
       </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:1.5rem;">
+    <div class="card-header">Upcoming Available Dates (Next 14 Days)</div>
+    <div class="card-body">
+      {% if upcoming_available_dates %}
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:.85rem;">
+          {% for item in upcoming_available_dates %}
+            <div style="padding:.75rem; border:1px solid var(--border); border-radius:var(--radius-sm); background:var(--bg-subtle, #f8fafc);">
+              <div class="tabular-nums" style="font-weight:700; margin-bottom:.4rem;">{{ item.date|date:"M d, Y (D)" }}</div>
+              <div style="display:flex; flex-wrap:wrap; gap:.3rem;">
+                {% for sl in item.slots %}
+                  {% include "components/status_badge.html" with text=sl variant="neutral" %}
+                {% endfor %}
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        {% include "components/empty_state.html" with title="No available dates" message="Add weekly slots above so members can view your open dates." %}
+      {% endif %}
     </div>
   </div>
 {% endblock %}

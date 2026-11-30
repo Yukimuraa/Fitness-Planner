@@ -14,18 +14,17 @@
           <div class="form-group">
             <label class="form-label" for="{{ instructor_form.name.id_for_label }}">Full Name</label>
             {{ instructor_form.name }}
+            {% if instructor_form.name.errors %}<div class="errorlist">{{ instructor_form.name.errors|striptags }}</div>{% endif %}
           </div>
           <div class="form-group">
             <label class="form-label" for="{{ instructor_form.email.id_for_label }}">Email</label>
             {{ instructor_form.email }}
+            {% if instructor_form.email.errors %}<div class="errorlist">{{ instructor_form.email.errors|striptags }}</div>{% endif %}
           </div>
           <div class="form-group">
             <label class="form-label" for="{{ instructor_form.contact_number.id_for_label }}">Contact Number</label>
             {{ instructor_form.contact_number }}
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="{{ instructor_form.specialty.id_for_label }}">Specialization</label>
-            {{ instructor_form.specialty }}
+            {% if instructor_form.contact_number.errors %}<div class="errorlist">{{ instructor_form.contact_number.errors|striptags }}</div>{% endif %}
           </div>
           <div class="form-group">
             <label class="form-label" for="{{ instructor_form.experience_years.id_for_label }}">Experience (yrs)</label>
@@ -47,18 +46,6 @@
         <div class="form-group">
           <label class="form-label" for="{{ instructor_form.profile_photo.id_for_label }}">Profile Photo</label>
           {{ instructor_form.profile_photo }}
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="{{ instructor_form.available_days.id_for_label }}">Available Days</label>
-          {{ instructor_form.available_days }}
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="{{ instructor_form.certification.id_for_label }}">Certifications &amp; Qualifications</label>
-          {{ instructor_form.certification }}
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="{{ instructor_form.bio.id_for_label }}">Biography</label>
-          {{ instructor_form.bio }}
         </div>
         <button type="submit" class="btn btn-primary" style="width:100%; margin-top:.5rem;">Create Instructor Account</button>
       </form>

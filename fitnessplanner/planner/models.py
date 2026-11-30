@@ -309,15 +309,11 @@ class InstructorAvailability(models.Model):
         (6, 'Sunday'),
     ]
     DEFAULT_SLOTS = [
-        ('07:00', '08:00', '07:00 AM - 08:00 AM'),
-        ('08:00', '09:00', '08:00 AM - 09:00 AM'),
-        ('09:00', '10:00', '09:00 AM - 10:00 AM'),
-        ('12:00', '13:00', '12:00 PM - 01:00 PM'),
-        ('14:00', '15:00', '02:00 PM - 03:00 PM'),
-        ('15:00', '16:00', '03:00 PM - 04:00 PM'),
-        ('17:00', '18:00', '05:00 PM - 06:00 PM'),
-        ('18:00', '19:00', '06:00 PM - 07:00 PM'),
-        ('19:00', '20:00', '07:00 PM - 08:00 PM'),
+        ('08:00', '11:00', '08:00 AM - 11:00 AM'),
+        ('11:00', '13:00', '11:00 AM - 01:00 PM'),
+        ('13:00', '15:00', '01:00 PM - 03:00 PM'),
+        ('15:00', '17:00', '03:00 PM - 05:00 PM'),
+        ('17:00', '20:00', '05:00 PM - 08:00 PM'),
     ]
 
     instructor = models.ForeignKey(Instructor, on_delete=models.CASCADE, related_name='availability_slots')
@@ -352,15 +348,11 @@ class InstructorUnavailableDate(models.Model):
 
 class InstructorBooking(models.Model):
     TIME_SLOT_CHOICES = [
-        ('07:00 AM - 08:00 AM', '07:00 AM – 08:00 AM'),
-        ('08:00 AM - 09:00 AM', '08:00 AM – 09:00 AM'),
-        ('09:00 AM - 10:00 AM', '09:00 AM – 10:00 AM'),
-        ('12:00 PM - 01:00 PM', '12:00 PM – 01:00 PM'),
-        ('02:00 PM - 03:00 PM', '02:00 PM – 03:00 PM'),
-        ('03:00 PM - 04:00 PM', '03:00 PM – 04:00 PM'),
-        ('05:00 PM - 06:00 PM', '05:00 PM – 06:00 PM'),
-        ('06:00 PM - 07:00 PM', '06:00 PM – 07:00 PM'),
-        ('07:00 PM - 08:00 PM', '07:00 PM – 08:00 PM'),
+        ('08:00 AM - 11:00 AM', '08:00 AM – 11:00 AM'),
+        ('11:00 AM - 01:00 PM', '11:00 AM – 01:00 PM'),
+        ('01:00 PM - 03:00 PM', '01:00 PM – 03:00 PM'),
+        ('03:00 PM - 05:00 PM', '03:00 PM – 05:00 PM'),
+        ('05:00 PM - 08:00 PM', '05:00 PM – 08:00 PM'),
     ]
     STATUS_CHOICES = [
         ('pending', 'Pending'),
@@ -382,7 +374,7 @@ class InstructorBooking(models.Model):
         related_name='bookings',
     )
     session_date = models.DateField()
-    time_slot = models.CharField(max_length=50, default='09:00 AM - 10:00 AM')
+    time_slot = models.CharField(max_length=50, default='08:00 AM - 11:00 AM')
     focus_area = models.CharField(max_length=100, blank=True)
     notes = models.TextField(blank=True)
     status = models.CharField(max_length=30, choices=STATUS_CHOICES, default='pending')
